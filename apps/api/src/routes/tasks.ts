@@ -44,7 +44,7 @@ router.post("/", validate(createTaskSchema), async (req: Request, res: Response,
 
 router.get("/:id", async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const task = await taskService.getById(req.params.id, req.userId!);
+    const task = await taskService.getById(req.params.id as string, req.userId!);
     res.json(task);
   } catch (error) {
     handleError(error, res, next);
@@ -53,7 +53,7 @@ router.get("/:id", async (req: Request, res: Response, next: NextFunction) => {
 
 router.patch("/:id", validate(updateTaskSchema), async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const task = await taskService.update(req.params.id, req.userId!, req.body);
+    const task = await taskService.update(req.params.id as string, req.userId!, req.body);
     res.json(task);
   } catch (error) {
     handleError(error, res, next);
@@ -62,7 +62,7 @@ router.patch("/:id", validate(updateTaskSchema), async (req: Request, res: Respo
 
 router.delete("/:id", async (req: Request, res: Response, next: NextFunction) => {
   try {
-    await taskService.remove(req.params.id, req.userId!);
+    await taskService.remove(req.params.id as string, req.userId!);
     res.status(200).json({ message: "Task deleted" });
   } catch (error) {
     handleError(error, res, next);
@@ -71,7 +71,7 @@ router.delete("/:id", async (req: Request, res: Response, next: NextFunction) =>
 
 router.patch("/:id/toggle", async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const task = await taskService.toggle(req.params.id, req.userId!);
+    const task = await taskService.toggle(req.params.id as string, req.userId!);
     res.json(task);
   } catch (error) {
     handleError(error, res, next);
