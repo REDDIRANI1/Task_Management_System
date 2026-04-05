@@ -62,14 +62,24 @@ cd apps/api
 npm test
 ```
 
+Frontend tests:
+
+```bash
+cd apps/web
+npm test
+```
+
+Frontend production build:
+
+```bash
+cd apps/web
+npm run build
+```
+
 ## Project Structure
 
 ```text
 apps/
   api/   Express + Prisma + SQLite API
   web/   Next.js frontend
-docs/
-  superpowers/
-    specs/
-    plans/
 ```
