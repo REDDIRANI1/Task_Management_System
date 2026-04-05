@@ -18,10 +18,16 @@ npm install
 ```bash
 cd apps/api
 npx prisma migrate dev
+npm run seed:demo
 cd ../..
 ```
 
 This creates the SQLite database at [`apps/api/prisma/dev.db`](/Users/salauddin/Projects/learning/assigments/earn/apps/api/prisma/dev.db).
+
+The demo seed is safe to rerun. It creates or updates the fixed demo account:
+
+- email: `demo@example.com`
+- password: `demo12345`
 
 ## Run The Apps
 
@@ -42,6 +48,11 @@ npm run dev
 ```
 
 The web app runs on `http://localhost:3000`.
+
+## Demo Credentials
+
+- email: `demo@example.com`
+- password: `demo12345`
 
 ## Available Features
 
