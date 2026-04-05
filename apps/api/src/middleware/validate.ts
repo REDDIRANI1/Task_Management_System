@@ -5,7 +5,15 @@ export function validate(schema: ZodSchema, source: "body" | "query" = "body") {
   return (req: Request, res: Response, next: NextFunction) => {
     try {
       const data = schema.parse(req[source]);
-      req[source] = data;
+      if (source === "query") {
+        Object.defineProperty(req, "query", {
+          value: data,
+          writable: true,
+          configurable: true,
+        });
+      } else {
+        req[source] = data;
+      }
       next();
     } catch (error) {
       if (error instanceof ZodError) {
