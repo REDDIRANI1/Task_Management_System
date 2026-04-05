@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, FormEvent, useEffect } from "react";
+import { buildTaskPayload } from "@/lib/task-payload";
 
 interface Task {
   id: string;
@@ -11,7 +12,7 @@ interface Task {
 
 interface Props {
   task?: Task | null;
-  onSubmit: (data: { title: string; description?: string }) => Promise<void>;
+  onSubmit: (data: { title: string; description?: string | null }) => Promise<void>;
   onCancel: () => void;
 }
 
@@ -35,7 +36,13 @@ export default function TaskForm({ task, onSubmit, onCancel }: Props) {
     setError("");
     setLoading(true);
     try {
-      await onSubmit({ title: title.trim(), description: description.trim() || undefined });
+      await onSubmit(
+        buildTaskPayload({
+          mode: task ? "edit" : "create",
+          title,
+          description,
+        })
+      );
     } catch (err: any) {
       setError(err.message || "Something went wrong");
     } finally {

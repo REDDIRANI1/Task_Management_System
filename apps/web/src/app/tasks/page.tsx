@@ -4,18 +4,25 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import TaskList from "@/components/task-list";
 import { useAuth } from "@/lib/auth-context";
+import { getAuthRedirectPath } from "@/lib/auth-routing";
 
 export default function TasksPage() {
-  const { isAuthenticated, logout } = useAuth();
+  const { isAuthReady, isAuthenticated, logout } = useAuth();
   const router = useRouter();
 
   useEffect(() => {
-    if (!isAuthenticated) {
-      router.replace("/login");
-    }
-  }, [isAuthenticated, router]);
+    const redirectPath = getAuthRedirectPath({
+      isAuthReady,
+      isAuthenticated,
+      page: "protected",
+    });
 
-  if (!isAuthenticated) {
+    if (redirectPath) {
+      router.replace(redirectPath);
+    }
+  }, [isAuthReady, isAuthenticated, router]);
+
+  if (!isAuthReady || !isAuthenticated) {
     return null;
   }
 

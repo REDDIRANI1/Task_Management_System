@@ -1,22 +1,25 @@
 "use client";
 
 import { createContext, useContext, useState, useCallback, useEffect, ReactNode } from "react";
-import { setAccessToken, getAccessToken, setOnAuthFailure } from "./api-client";
+import { setAccessToken, setOnAuthFailure } from "./api-client";
 
 interface AuthContextType {
+  isAuthReady: boolean;
   isAuthenticated: boolean;
   login: (accessToken: string) => void;
-  logout: () => void;
+  logout: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const [isAuthReady, setIsAuthReady] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
 
   const login = useCallback((token: string) => {
     setAccessToken(token);
     setIsAuthenticated(true);
+    setIsAuthReady(true);
   }, []);
 
   const logout = useCallback(async () => {
@@ -30,12 +33,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     setAccessToken(null);
     setIsAuthenticated(false);
+    setIsAuthReady(true);
   }, []);
 
   useEffect(() => {
+    let cancelled = false;
+
     setOnAuthFailure(() => {
       setAccessToken(null);
-      setIsAuthenticated(false);
+      if (!cancelled) {
+        setIsAuthenticated(false);
+        setIsAuthReady(true);
+      }
     });
 
     // Try to refresh on mount in case a valid refresh cookie exists
@@ -45,16 +54,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         throw new Error("No session");
       })
       .then((data) => {
-        setAccessToken(data.accessToken);
-        setIsAuthenticated(true);
+        if (!cancelled) {
+          setAccessToken(data.accessToken);
+          setIsAuthenticated(true);
+        }
       })
       .catch(() => {
         // No valid session, stay logged out
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setIsAuthReady(true);
+        }
       });
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   return (
-    <AuthContext.Provider value={{ isAuthenticated, login, logout }}>
+    <AuthContext.Provider value={{ isAuthReady, isAuthenticated, login, logout }}>
       {children}
     </AuthContext.Provider>
   );

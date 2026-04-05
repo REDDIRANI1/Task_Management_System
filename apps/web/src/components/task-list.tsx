@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { apiClient } from "@/lib/api-client";
 import { useNotification } from "@/components/notification";
+import { readJsonOrThrow } from "@/lib/response-utils";
 import TaskItem from "./task-item";
 import TaskForm from "./task-form";
 import SearchFilterBar from "./search-filter-bar";
@@ -17,6 +18,11 @@ interface Task {
   updatedAt: string;
 }
 
+interface TaskListResponse {
+  items: Task[];
+  totalPages: number;
+}
+
 export default function TaskList() {
   const { notify } = useNotification();
   const [tasks, setTasks] = useState<Task[]>([]);
@@ -28,69 +34,73 @@ export default function TaskList() {
   const [editingTask, setEditingTask] = useState<Task | null>(null);
 
   const fetchTasks = useCallback(async () => {
-    const params = new URLSearchParams({ page: String(page), limit: "10" });
-    if (status) params.set("status", status);
-    if (search) params.set("search", search);
+    try {
+      const params = new URLSearchParams({ page: String(page), limit: "10" });
+      if (status) params.set("status", status);
+      if (search) params.set("search", search);
 
-    const res = await apiClient(`/api/tasks?${params}`);
-    if (res.ok) {
-      const data = await res.json();
+      const res = await apiClient(`/api/tasks?${params}`);
+      const data = await readJsonOrThrow<TaskListResponse>(res, "Failed to load tasks");
       setTasks(data.items);
       setTotalPages(data.totalPages);
+    } catch (error) {
+      setTasks([]);
+      setTotalPages(1);
+      notify(error instanceof Error ? error.message : "Failed to load tasks");
     }
-  }, [page, status, search]);
+  }, [notify, page, status, search]);
 
   useEffect(() => {
-    fetchTasks();
+    void fetchTasks();
   }, [fetchTasks]);
 
   useEffect(() => {
     setPage(1);
   }, [search, status]);
 
-  async function handleCreate(data: { title: string; description?: string }) {
+  async function handleCreate(data: { title: string; description?: string | null }) {
     const res = await apiClient("/api/tasks", {
       method: "POST",
       body: JSON.stringify(data),
     });
-    if (!res.ok) {
-      const err = await res.json();
-      throw new Error(err.message);
-    }
+    await readJsonOrThrow(res, "Failed to create task");
     setShowForm(false);
     notify("Task created");
-    fetchTasks();
+    void fetchTasks();
   }
 
-  async function handleUpdate(data: { title: string; description?: string }) {
+  async function handleUpdate(data: { title: string; description?: string | null }) {
     if (!editingTask) return;
     const res = await apiClient(`/api/tasks/${editingTask.id}`, {
       method: "PATCH",
       body: JSON.stringify(data),
     });
-    if (!res.ok) {
-      const err = await res.json();
-      throw new Error(err.message);
-    }
+    await readJsonOrThrow(res, "Failed to update task");
     setEditingTask(null);
     notify("Task updated");
-    fetchTasks();
+    void fetchTasks();
   }
 
   async function handleToggle(id: string) {
-    const res = await apiClient(`/api/tasks/${id}/toggle`, { method: "PATCH" });
-    if (res.ok) {
+    try {
+      const res = await apiClient(`/api/tasks/${id}/toggle`, { method: "PATCH" });
+      await readJsonOrThrow(res, "Failed to update task status");
       notify("Task status toggled");
-      fetchTasks();
+      void fetchTasks();
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "Failed to update task status");
     }
   }
 
   async function handleDelete(id: string) {
     if (!confirm("Delete this task?")) return;
-    const res = await apiClient(`/api/tasks/${id}`, { method: "DELETE" });
-    if (res.ok) {
+    try {
+      const res = await apiClient(`/api/tasks/${id}`, { method: "DELETE" });
+      await readJsonOrThrow(res, "Failed to delete task");
       notify("Task deleted");
-      fetchTasks();
+      void fetchTasks();
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "Failed to delete task");
     }
   }
 
